@@ -280,8 +280,12 @@ def export_onnx(model, out_dir: str, opset: int = 18):
     dummy = _dummy_inputs()
 
     # Declare all three free dimensions: batch, seq, markers.
-    batch = Dim("batch", min=1, max=1024)
-    seq = Dim("seq", min=1, max=8192)
+    # PyTorch 2.9's exporter specializes the attention path away from singleton
+    # dimensions and rejects a dynamic range whose lower bound includes 1.
+    # Runtime inference still accepts batch/sequence length 1; these bounds only
+    # describe the exported symbolic graph and avoid that exporter constraint.
+    batch = Dim("batch", min=2, max=1024)
+    seq = Dim("seq", min=2, max=8192)
     markers = Dim("markers", min=2, max=512)   # min=2: TopK(k=2) constraint
 
     dynamic_shapes = (
